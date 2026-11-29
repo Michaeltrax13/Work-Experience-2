@@ -1,25 +1,41 @@
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef } from 'react';
 
 export default function Dialog({ title, onClose, children, footer }) {
-  const panelRef = useRef(null)
+  const panelRef = useRef(null);
+  const buttonRef = useRef(null); // Ref to store the button that triggered the dialog
+
+useEffect(() => {
+  buttonRef.current = document.activeElement;
+
+  return () => {
+    buttonRef.current?.focus();
+  };
+}, []);
 
   useEffect(() => {
-    function onKey(event) {
-      if (event.key === 'Escape') onClose()
-    }
-    document.addEventListener('keydown', onKey)
-    const previous = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const onKey = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    // Cleanup function
     return () => {
-      document.removeEventListener('keydown', onKey)
-      document.body.style.overflow = previous
-    }
-  }, [onClose])
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+
+      // Restore focus to the button that opened the dialog
+      if (buttonRef.current) {
+        buttonRef.current.focus();
+      }
+    };
+  }, [onClose]);
 
   useEffect(() => {
-    const first = panelRef.current && panelRef.current.querySelector('input, select, button')
-    if (first) first.focus()
-  }, [])
+    const firstFocusableElement = panelRef.current && panelRef.current.querySelector('input, select, button');
+    if (firstFocusableElement) firstFocusableElement.focus();
+  }, []);
 
   return (
     <div className="dialog-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
@@ -34,5 +50,5 @@ export default function Dialog({ title, onClose, children, footer }) {
         {footer && <div className="dialog__foot">{footer}</div>}
       </div>
     </div>
-  )
+  );
 }
